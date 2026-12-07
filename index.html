@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chatbot de InnovVentas (prototipo)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#EEF1F6;--panel:#FFFFFF;--ink:#16203A;--muted:#5A6580;--line:#D9DFEA;--accent:#3B4CCA;--accent-ink:#FFFFFF;--bot:#EEF1FB;--ok:#1E7A46;--warn:#B25E09;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1524;--panel:#171F33;--ink:#E8ECF7;--muted:#9AA6C4;--line:#2A3552;--accent:#8C98FF;--accent-ink:#0F1524;--bot:#222C47;--ok:#6FD59A;--warn:#F0A55A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1524;--panel:#171F33;--ink:#E8ECF7;--muted:#9AA6C4;--line:#2A3552;--accent:#8C98FF;--accent-ink:#0F1524;--bot:#222C47;--ok:#6FD59A;--warn:#F0A55A;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Manrope',system-ui,sans-serif;line-height:1.45;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+main{width:100%;max-width:520px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:1.3rem;font-weight:800;margin:0}
+.sub{color:var(--muted);font-size:.9rem;margin:4px 0 0}
+.chat{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.bar{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.bar b{font-weight:800}.bar span{color:var(--muted);font-size:.85rem}
+#log{height:min(52vh,430px);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:86%;padding:10px 13px;border-radius:14px;font-size:.95rem;white-space:pre-wrap}
+.m.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:4px}
+.m.me{background:var(--accent);color:var(--accent-ink);align-self:flex-end;border-bottom-right-radius:4px}
+.m.sys{align-self:center;color:var(--muted);font-size:.82rem;background:none;padding:2px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
+.chip{font:inherit;font-size:.85rem;font-weight:600;color:var(--accent);background:none;border:1.5px solid var(--accent);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip:hover{background:var(--bot)}
+.chip.go{border-color:var(--ok);color:var(--ok)}.chip.no{border-color:var(--warn);color:var(--warn)}
+form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+input{flex:1;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+button.send{font:inherit;font-weight:800;color:var(--accent-ink);background:var(--accent);border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.met{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.met h2{font-size:.95rem;margin:0 0 10px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
+.grid div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.grid strong{display:block;font-size:1.25rem}.grid small{color:var(--muted);font-size:.75rem}
+.note{color:var(--muted);font-size:.78rem;margin:0}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Asistente virtual de InnovVentas</h1>
+<p class="sub">Prototipo del chatbot propuesto en el trabajo final. Funciona con reglas simples que imitan CLU y custom question answering.</p>
+</header>
+<section class="chat" aria-label="Chat">
+<div class="bar"><span class="dot" aria-hidden="true"></span><b>InnovVentas</b><span>Asistente automático</span></div>
+<div id="log" role="log" aria-live="polite"></div>
+<div id="chips"></div>
+<form id="f" autocomplete="off"><input id="t" type="text" placeholder="Escribe tu consulta…" aria-label="Tu consulta"><button class="send" type="submit">Enviar</button></form>
+</section>
+<section class="met" aria-label="Métricas">
+<h2>Métricas de esta sesión</h2>
+<div class="grid">
+<div><strong id="m1">0</strong><small>Conversaciones</small></div>
+<div><strong id="m2">0</strong><small>Resueltas sin agente</small></div>
+<div><strong id="m3">0</strong><small>Derivaciones</small></div>
+<div><strong id="m4">0</strong><small>Sin respuesta</small></div>
+<div><strong id="m5">–</strong><small>Satisfacción (1 a 5)</small></div>
+</div>
+</section>
+<p class="note">Productos, stock y políticas son datos de ejemplo para la demostración. El chatbot nunca pide datos de tarjeta.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const M={conv:0,auto:0,deriv:0,unans:0,sat:[]};
+const P={laptop:{n:"Laptop Pro 14",stock:8,spec:"16 GB de RAM, procesador de 8 núcleos y 512 GB de almacenamiento"},
+monitor:{n:"Monitor de 24 pulgadas",stock:0,spec:"pantalla Full HD de 24 pulgadas y conexión HDMI"},
+mouse:{n:"Mouse inalámbrico",stock:25,spec:"conexión USB y batería recargable"}};
+const MENU=["Especificaciones técnicas","Métodos de pago","Disponibilidad y entrega","Soporte técnico","Hablar con un agente"];
+let attempts=0,active=false,done=false,lastProd=null;
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function say(who,txt){const d=document.createElement("div");d.className="m "+who;d.textContent=txt;$("log").appendChild(d);$("log").scrollTop=1e6}
+function chips(list){const c=$("chips");c.innerHTML="";list.forEach(([t,cls,fn])=>{const b=document.createElement("button");b.type="button";b.className="chip "+(cls||"");b.textContent=t;b.onclick=()=>{c.innerHTML="";if(fn)fn();else user(t)};c.appendChild(b)})}
+function stats(){$("m1").textContent=M.conv;$("m2").textContent=M.auto;$("m3").textContent=M.deriv;$("m4").textContent=M.unans;$("m5").textContent=M.sat.length?(M.sat.reduce((a,b)=>a+b,0)/M.sat.length).toFixed(1):"–"}
+function start(){if(active)return;active=true;done=false;attempts=0;M.conv++;stats()}
+function menu(){chips(MENU.map(t=>[t]))}
+function ask(){setTimeout(()=>{say("bot","¿Se resolvió tu consulta?");chips([["Sí, resuelto","go",yes],["No, necesito más ayuda","no",handoff]])},400)}
+function yes(){say("me","Sí, resuelto");M.auto++;stats();say("bot","Me alegra haberte ayudado. Cuando quieras, puedes seguir con tu compra en el carrito. ¿Cómo calificas la atención?");
+chips([1,2,3,4,5].map(n=>[n+" de 5","",()=>{say("me",n+" de 5");M.sat.push(n);stats();say("bot","Gracias por tu calificación. Si tienes otra consulta, escríbela.");say("sys","Conversación guardada para las métricas");active=false;done=true;menu()}]))}
+function handoff(){if(!active)start();say("me","Necesito más ayuda");M.deriv++;stats();say("bot","Te derivo con un agente humano. En horario de atención te responderá por este mismo chat.");say("sys","Conversación derivada a un agente");active=false;done=true;menu()}
+function prod(n){for(const k in P)if(n.includes(k))return k;return null}
+function reply(n){
+ if(/persona|agente|asesor|humano/.test(n)){M.deriv++;stats();say("bot","Claro, te derivo con un agente humano. Te responderá por este chat en horario de atención.");say("sys","Conversación derivada a un agente");active=false;done=true;return menu()}
+ const k=prod(n)||(/(esa|ese|este|esta)/.test(n)?lastProd:null);if(prod(n))lastProd=prod(n);
+ let r=null;
+ if(/stock|disponib(?!ilidad y entrega)|tienen|hay\b|quedan/.test(n)){
+  if(k){const p=P[k];r=p.stock>0?`Sí, hay stock de ${p.n}: ${p.stock} unidades disponibles.`:`Por ahora ${p.n} está agotado. Puedo avisarte cuando vuelva a tener stock.`}
+  else{say("bot","¿De qué producto quieres saber el stock?");chips(Object.keys(P).map(x=>[P[x].n,"",()=>user("stock "+x)]));return}}
+ else if(/ram|memoria|procesador|especifica|ficha|caracteristic|compatib/.test(n)){
+  if(/compatib/.test(n))r="Para revisar la compatibilidad necesito el modelo de tu equipo. Si no tengo ese dato, te derivo con un asesor.";
+  else if(k)r=`Ficha de ${P[k].n}: ${P[k].spec}.`;
+  else{say("bot","¿De qué producto quieres ver la ficha técnica?");chips(Object.keys(P).map(x=>[P[x].n,"",()=>user("especificaciones "+x)]));return}}
+ else if(/pago|pagar|tarjeta|cuota|transferencia/.test(n))r="Puedes pagar con tarjeta de crédito o débito y con transferencia. El pago se hace en una pasarela con conexión segura y en este chat nunca te pediré datos de tarjeta. Las cuotas dependen de tu banco y se muestran en el paso de pago.";
+ else if(/entrega|envio|llega|pedido|demora|plazo/.test(n))r="El plazo de entrega depende de tu zona y se muestra antes de pagar. Si ya tienes un pedido, indícame tu número de pedido para revisar su estado.";
+ else if(/garantia/.test(n))r="La garantía figura en la ficha de cada producto y en las políticas de la tienda.";
+ else if(/devol|cambio/.test(n))r="Puedes pedir un cambio o devolución dentro del plazo de la política, con el producto en buen estado y tu comprobante de compra.";
+ else if(/no enciende|no prende|falla|problema|no funciona|soporte/.test(n))r="Prueba estos pasos: revisa el cable o la batería, desconecta y vuelve a conectar, y reinicia el equipo. Si sigue igual, te derivo con soporte.";
+ else if(/disponibilidad y entrega/.test(n)){say("bot","¿Quieres saber el stock de un producto o el plazo de entrega?");chips([["Stock de un producto","",()=>user("stock")],["Plazo de entrega","",()=>user("entrega")]]);return}
+ else if(/hola|buenas|buen dia/.test(n)){say("bot","Hola, ¿en qué puedo ayudarte?");return menu()}
+ if(r){attempts=0;say("bot",r);return ask()}
+ M.unans++;attempts++;stats();
+ if(attempts>=2){say("bot","No logro entender tu consulta, así que te derivo con un agente humano.");M.deriv++;stats();say("sys","Conversación derivada a un agente");active=false;done=true;return menu()}
+ say("bot","No logré entender tu consulta. ¿Puedes escribirla de otra forma? También puedes elegir una opción:");menu()}
+function user(t){start();say("me",t);setTimeout(()=>reply(norm(t)),350)}
+$("f").addEventListener("submit",e=>{e.preventDefault();const v=$("t").value.trim();if(!v)return;$("t").value="";$("chips").innerHTML="";user(v)});
+say("bot","Hola, soy el asistente virtual de InnovVentas. Soy un asistente automático y puedo ayudarte con especificaciones, pagos, disponibilidad, entregas y soporte básico. ¿Sobre qué quieres consultar?");
+menu();
+</script>
+</body>
+</html>
